@@ -1,0 +1,10 @@
+{
+  "name": "jaz-widget-sandbox",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test",
+    "dev": "wrangler dev --local"
+  }
+}

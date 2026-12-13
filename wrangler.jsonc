@@ -1,0 +1,14 @@
+{
+  "name": "jaz-widget-sandbox",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-27",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "FRAME_ANCESTORS": "",
+    "SANDBOX_DOMAIN": ""
+  },
+  "rules": [
+    { "type": "Text", "globs": ["**/*.html"], "fallthrough": true }
+  ]
+}
