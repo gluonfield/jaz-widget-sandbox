@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { sandboxResponse } from '../src/sandbox.js'
+import { createSandbox } from '../src/sandbox.js'
 
 const bootstrap = readFileSync(new URL('../src/sandbox.html', import.meta.url), 'utf8')
+const worker = createSandbox(bootstrap)
 const id = 'mcp-0123456789abcdef0123456789abcdef'
 const domain = 'widgets.example.test'
 const widget = 'https://' + id + '.' + domain
@@ -12,7 +13,7 @@ const parent = 'https://app.example.org'
 const env = { SANDBOX_DOMAIN: domain, FRAME_ANCESTORS: parent }
 
 function serve(url, init, config = env) {
-  return sandboxResponse(new Request(url, init), config, bootstrap)
+  return worker.fetch(new Request(url, init), config)
 }
 
 function checkProtections(headers) {
@@ -57,16 +58,22 @@ test('v1 is immutable and HEAD returns the GET headers without its body', async 
 })
 
 test('the fixed Worker works without a wildcard, which must be explicitly configured', () => {
-  assert.equal(serve(single + '/mcp-sandbox', {}, {}).status, 200)
+  const defaults = serve(single + '/mcp-sandbox', {}, {})
+  assert.equal(defaults.status, 200)
+  assert.match(defaults.headers.get('Content-Security-Policy'), /^frame-ancestors 'none';/)
   assert.equal(serve(widget + '/mcp-sandbox', {}, {}).status, 404)
-  assert.equal(serve(widget + '/mcp-sandbox', {}, { SANDBOX_DOMAIN: '*.example.test' }).status, 404)
+  for (const invalid of ['*.example.test', 'example..test', ['example.test']]) {
+    const config = { ...env, SANDBOX_DOMAIN: invalid }
+    assert.equal(serve(single + '/mcp-sandbox', {}, config).status, 404)
+    assert.equal(serve(widget + '/mcp-sandbox', {}, config).status, 404)
+  }
 })
 
 test('rejects wrong origins, extra labels and malformed mount IDs', () => {
   for (const origin of [
     'https://' + domain,
     'https://other.' + domain,
-    'https://' + id.slice(1) + '.' + domain,
+    'https://' + id.slice(0, -1) + '.' + domain,
     'https://' + id.slice(0, -1) + 'g.' + domain,
     'https://' + id + '0.' + domain,
     'https://nested.' + id + '.' + domain,
@@ -128,6 +135,7 @@ test('a missing, malformed or unsafe ancestor invalidates the entire list', () =
     'http://127.0.0.1:8000', 'http://app.example.org', parent + '/path', parent + ':443',
     'https://user:@example.org', parent + ';', parent + ' *', parent + ',https://other.example',
     parent + ' https://sibling.' + domain, 'https://' + domain, widget,
+    'https://example.test', 'https://intranet', 'https://example..org', ['https://app.example.org'],
   ]) {
     assert.equal(ancestors(widget, value), "frame-ancestors 'none'", String(value))
   }

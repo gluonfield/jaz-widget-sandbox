@@ -1,8 +1,4 @@
-import bootstrap from './sandbox.html'
-import { sandboxResponse } from './sandbox.js'
+import v1 from './sandbox.html'
+import { createSandbox } from './sandbox.js'
 
-export default {
-  fetch(request, env) {
-    return sandboxResponse(request, env, bootstrap)
-  },
-}
+export default createSandbox(v1)

@@ -5,6 +5,7 @@
   "license": "Apache-2.0",
   "scripts": {
     "test": "node --test",
+    "test:https": "node --test checks/https.js",
     "dev": "wrangler dev --local"
   }
 }
